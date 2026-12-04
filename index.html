@@ -140,14 +140,31 @@
       output.textContent = `Words: ${words} | Characters: ${chars} | Reading Time: ${seconds} sec`;
     });
 
-    // Groq Ultra-Fast AI Chatbot Logic
+    // Smart Auto-Detect Groq AI Chatbot Logic
     const GROQ_KEY_PART1 = "gsk_XcYxWZvh9Gi4BaQG7sixWGdyb3FY";
     const GROQ_KEY_PART2 = "1bsd2bbrxE2aWCrFp1DN1ohU";
     const SYSTEM_PROMPT = `You are the 24/7 AI Receptionist for 'SmileCare Dental & Aesthetic Clinic' in DHA Phase 6, Karachi. Timings: Mon-Sat 11 AM - 9 PM (Sun Closed). Services: Consultation Rs. 2,000, Scaling & Polishing Rs. 6,000, Teeth Whitening Rs. 15,000, Root Canal from Rs. 12,000, Braces from Rs. 45,000, HydraFacial Rs. 5,500. Reply politely in the user's language (English or Roman Urdu) in 2-3 short lines. To book an appointment, ask for Full Name, Phone Number, and Preferred Time, then confirm that the coordinator will call shortly.`;
+    let activeModel = "";
 
     function toggleChat() {
       const box = document.getElementById("ai-chat-box");
       box.style.display = (box.style.display === "flex") ? "none" : "flex";
+    }
+
+    async function getAvailableModel(apiKey) {
+      if (activeModel) return activeModel;
+      const res = await fetch("https://api.groq.com/openai/v1/models", {
+        headers: { "Authorization": "Bearer " + apiKey }
+      });
+      const data = await res.json();
+      if (data.data && data.data.length > 0) {
+        const chatModels = data.data
+          .map(m => m.id)
+          .filter(id => !id.includes("whisper") && !id.includes("guard") && !id.includes("tts"));
+        activeModel = chatModels.find(id => id.includes("llama-3.1-8b")) || chatModels[0];
+        return activeModel;
+      }
+      throw new Error("No active models found on this API key.");
     }
 
     async function sendMsg() {
@@ -164,15 +181,18 @@
       messages.innerHTML += `<div class="msg-bot" id="${loadingId}">Typing...</div>`;
       messages.scrollTop = messages.scrollHeight;
 
+      const apiKey = GROQ_KEY_PART1 + GROQ_KEY_PART2;
+
       try {
+        const modelToUse = await getAvailableModel(apiKey);
         const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            "Authorization": "Bearer " + GROQ_KEY_PART1 + GROQ_KEY_PART2
+            "Authorization": "Bearer " + apiKey
           },
           body: JSON.stringify({
-            model: "llama-3.3-70b-versatile",
+            model: modelToUse,
             messages: [
               { role: "system", content: SYSTEM_PROMPT },
               { role: "user", content: text }
@@ -188,7 +208,7 @@
           document.getElementById(loadingId).innerText = reply;
         }
       } catch (e) {
-        document.getElementById(loadingId).innerText = "Network error, please try again.";
+        document.getElementById(loadingId).innerText = "Error: " + e.message;
       }
       messages.scrollTop = messages.scrollHeight;
     }
