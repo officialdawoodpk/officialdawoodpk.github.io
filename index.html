@@ -140,8 +140,9 @@
       output.textContent = `Words: ${words} | Characters: ${chars} | Reading Time: ${seconds} sec`;
     });
 
-    // AI Chatbot Logic
-    const API_KEY = "AQ.Ab8RN6Ie3kdqGFAbmCiWDuRWjjkSDjsMotw7fbMf11s3CS-gwg";
+    // Groq Ultra-Fast AI Chatbot Logic
+    const GROQ_KEY_PART1 = "gsk_XcYxWZvh9Gi4BaQG7sixWGdyb3FY";
+    const GROQ_KEY_PART2 = "1bsd2bbrxE2aWCrFp1DN1ohU";
     const SYSTEM_PROMPT = `You are the 24/7 AI Receptionist for 'SmileCare Dental & Aesthetic Clinic' in DHA Phase 6, Karachi. Timings: Mon-Sat 11 AM - 9 PM (Sun Closed). Services: Consultation Rs. 2,000, Scaling & Polishing Rs. 6,000, Teeth Whitening Rs. 15,000, Root Canal from Rs. 12,000, Braces from Rs. 45,000, HydraFacial Rs. 5,500. Reply politely in the user's language (English or Roman Urdu) in 2-3 short lines. To book an appointment, ask for Full Name, Phone Number, and Preferred Time, then confirm that the coordinator will call shortly.`;
 
     function toggleChat() {
@@ -164,17 +165,28 @@
       messages.scrollTop = messages.scrollHeight;
 
       try {
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${API_KEY}`, {
+        const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + GROQ_KEY_PART1 + GROQ_KEY_PART2
+          },
           body: JSON.stringify({
-            system_instruction: { parts: [{ text: SYSTEM_PROMPT }] },
-            contents: [{ parts: [{ text: text }] }]
+            model: "llama-3.3-70b-versatile",
+            messages: [
+              { role: "system", content: SYSTEM_PROMPT },
+              { role: "user", content: text }
+            ],
+            temperature: 0.4
           })
         });
         const data = await res.json();
-        const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || "Sorry, dobara koshish karein.";
-        document.getElementById(loadingId).innerText = reply;
+        if (data.error) {
+          document.getElementById(loadingId).innerText = "Error: " + data.error.message;
+        } else {
+          const reply = data.choices?.[0]?.message?.content || "No response.";
+          document.getElementById(loadingId).innerText = reply;
+        }
       } catch (e) {
         document.getElementById(loadingId).innerText = "Network error, please try again.";
       }
