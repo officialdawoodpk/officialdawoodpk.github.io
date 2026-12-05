@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lead Widget Demo</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 16px; background: #f5f5f5; }
+    .box { max-width: 360px; margin: 0 auto; background: #fff; border: 1px solid #ddd; border-radius: 10px; padding: 12px; }
+    #log { min-height: 180px; max-height: 45vh; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+    .msg { padding: 8px 10px; border-radius: 8px; font-size: 14px; line-height: 1.4; }
+    .bot { background: #eef2ff; align-self: flex-start; }
+    .usr { background: #111; color: #fff; align-self: flex-end; }
+    form { display: flex; gap: 6px; }
+    input { flex: 1; padding: 10px; font-size: 16px; border: 1px solid #ccc; border-radius: 8px; }
+    button { padding: 10px 14px; font-size: 14px; border: 0; border-radius: 8px; background: #111; color: #fff; }
+    #card { display: none; margin-top: 12px; padding: 10px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; }
+    pre { margin: 0 0 8px; white-space: pre-wrap; font-family: inherit; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <div id="log"></div>
+    <form id="f">
+      <input id="inp" placeholder="Type reply..." autocomplete="off" required>
+      <button type="submit">Send</button>
+    </form>
+    <div id="card">
+      <pre id="out"></pre>
+      <button id="copy" type="button">Copy summary</button>
+    </div>
+  </div>
+  <script>
+    const log = document.getElementById("log");
+    const f = document.getElementById("f");
+    const inp = document.getElementById("inp");
+    const card = document.getElementById("card");
+    const out = document.getElementById("out");
+    const copyBtn = document.getElementById("copy");
+
+    const data = { need: "", area: "", contact: "", urgency: "normal" };
+    let step = 0;
+
+    const add = (text, who) => {
+      const d = document.createElement("div");
+      d.className = "msg " + who;
+      d.textContent = text;
+      log.appendChild(d);
+      log.scrollTop = log.scrollHeight;
+    };
+
+    const isPriceOnly = (t) =>
+      /\b(rate|price|cost|charges|kitna|kitne|fees?)\b/i.test(t) && t.trim().split(/\s+/).length <= 5;
+
+    const isUrgent = (t) =>
+      /\b(urgent|today|asap|now|emergency|leak|broken|foran|aaj)\b/i.test(t);
+
+    add("What do you need done?", "bot");
+
+    f.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const val = inp.value.trim();
+      if (!val) return;
+      add(val, "usr");
+      inp.value = "";
+
+      if (step === 0) {
+        if (isPriceOnly(val)) {
+          add("Got it — what exact service do you need so I can pass it on?", "bot");
+          return;
+        }
+        data.need = val;
+        if (isUrgent(val)) data.urgency = "high";
+        step = 1;
+        add("Which area/city are you in?", "bot");
+      } else if (step === 1) {
+        data.area = val;
+        step = 2;
+        add("Best WhatsApp or email to reach you?", "bot");
+      } else if (step === 2) {
+        data.contact = val;
+        step = 3;
+        f.style.display = "none";
+        out.textContent =
+          `Need: ${data.need}\nArea: ${data.area}\nContact: ${data.contact}\nUrgency: ${data.urgency}`;
+        card.style.display = "block";
+      }
+    });
+
+    copyBtn.addEventListener("click", async () => {
+      await navigator.clipboard.writeText(out.textContent);
+      copyBtn.textContent = "Copied";
+    });
+  </script>
+</body>
+</html>
