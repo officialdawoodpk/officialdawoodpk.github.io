@@ -66,7 +66,6 @@
       background: #2563eb; color: white; border: none; padding: 0 14px;
       margin-left: 6px; border-radius: 8px; font-weight: bold; cursor: pointer;
     }
-    #ai-chat-send:disabled { opacity: 0.6; }
   </style>
 </head>
 <body>
@@ -122,7 +121,7 @@
       <span style="cursor:pointer;" onclick="toggleChat()">✖</span>
     </div>
     <div id="ai-chat-messages">
-      <div class="msg-bot">Assalam-o-Alaikum! Main DawoodAI hoon. AI chatbots, automation, ya contact ke baare mein poochhein.</div>
+      <div class="msg-bot">Assalam-o-Alaikum! Main DawoodAI hoon. Services, chatbot setup, ya contact ke baare mein poochhein.</div>
     </div>
     <div id="ai-chat-input-area">
       <input type="text" id="ai-chat-input" placeholder="Apna sawal likhein..." autocomplete="off">
@@ -141,10 +140,8 @@
       output.textContent = `Words: ${words} | Characters: ${chars} | Reading Time: ${seconds} sec`;
     });
 
-    const WORKER_URL = "https://fragrant-wildflower-4b00.officialdawood-pk.workers.dev/chat";
     const chatBox = document.getElementById("ai-chat-box");
     const chatInput = document.getElementById("ai-chat-input");
-    const sendBtn = document.getElementById("sendBtn") || document.getElementById("ai-chat-send");
     const messages = document.getElementById("ai-chat-messages");
 
     function toggleChat() {
@@ -159,39 +156,38 @@
       div.textContent = text;
       messages.appendChild(div);
       messages.scrollTop = messages.scrollHeight;
-      return div;
+    }
+
+    function getReply(raw) {
+      const q = raw.toLowerCase();
+      if (/^(hi|hello|salam|assalam|aoa|hey)\b/.test(q)) {
+        return "Wa-Alaikum-Assalam! Batao kya banwana hai — website chat widget, automation, ya video edit?";
+      }
+      if (/bot|chat|clinic|business|widget/.test(q)) {
+        return "Website par ready-made chat widget lag sakta hai (FAQs, timings, aur lead capture). Apna business type officialdawood.pk@gmail.com par bhej dein.";
+      }
+      if (/price|rate|cost|charges|kitna|kitne/.test(q)) {
+        return "Rate scope par depend karta hai. Sirf 2 line bhej dein (kya chahiye + deadline): officialdawood.pk@gmail.com";
+      }
+      if (/video|edit|reel|short|tiktok/.test(q)) {
+        return "Vertical edits ke liye 1 sample clip aur reference link officialdawood.pk@gmail.com par bhejein.";
+      }
+      if (/contact|email|hire|github|number/.test(q)) {
+        return "Email: officialdawood.pk@gmail.com\nGitHub: github.com/officialdawoodpk";
+      }
+      return "Services, chatbot setup, video editing, ya contact pooch sakte hain — seedhi baat ke liye officialdawood.pk@gmail.com par likhein.";
     }
 
     chatInput.addEventListener("keydown", (e) => {
       if (e.key === "Enter") sendMsg();
     });
 
-    async function sendMsg() {
+    function sendMsg() {
       const text = chatInput.value.trim();
-      if (!text || sendBtn.disabled) return;
-
+      if (!text) return;
       addBubble(text, "msg-user");
       chatInput.value = "";
-      sendBtn.disabled = true;
-      const pending = addBubble("Typing...", "msg-bot");
-
-      try {
-        const res = await fetch(WORKER_URL, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ message: text }),
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || !data.ok) {
-          throw new Error(data.error || `HTTP ${res.status}`);
-        }
-        pending.textContent = data.reply;
-      } catch (err) {
-        pending.textContent = `Error: ${err.message}`;
-      } finally {
-        sendBtn.disabled = false;
-        messages.scrollTop = messages.scrollHeight;
-      }
+      addBubble(getReply(text), "msg-bot");
     }
   </script>
 </body>
